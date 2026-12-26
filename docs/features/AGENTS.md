@@ -22,22 +22,22 @@ Agent spans are extracted from session JSONL transcripts:
 ~/.claude/projects/<project-hash>/*.jsonl
 ```
 
-Each agent task is represented by a Task tool_use/tool_result pair:
+Both `Agent` and the older `Task` tool use the same `tool_use` and `tool_result` pair.
 
 ```json
 {
   "type": "tool_use",
-  "name": "Task",
+  "id": "agent-abc123",
+  "name": "Agent",
   "input": {
-    "id": "agent-abc123",
-    "type": "explore",
-    "background": false,
-    "instructions": "..."
+    "subagent_type": "Explore",
+    "run_in_background": false,
+    "prompt": "..."
   }
 }
+```
 
-// ... later in the transcript ...
-
+```json
 {
   "type": "tool_result",
   "tool_use_id": "agent-abc123",
@@ -106,7 +106,7 @@ Agent general-ghi789
 
 ## Agent Types
 
-claudewatch tracks agent types from the Task tool `type` field:
+claudewatch reads `input.subagent_type` from `Agent` and `Task` calls.
 
 - **explore** - Read-heavy exploration agents
 - **plan** - Planning and design agents
@@ -732,7 +732,7 @@ This project uses SAW for features that touch ≥3 files.
 
 ### 1. Agent type detection is heuristic
 
-Agent types are extracted from the Task tool `type` field. If the field is missing or non-standard, the agent is classified as `<unknown>`.
+If `input.subagent_type` is empty or missing, claudewatch uses `general-purpose`.
 
 **Mitigation:** Use standard agent types (explore, plan, general, research) for consistent analytics.
 

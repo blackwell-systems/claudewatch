@@ -154,7 +154,7 @@ func TestParseAllSessionMeta_CacheHit(t *testing.T) {
 	if err := os.MkdirAll(cacheDir, 0755); err != nil {
 		t.Fatalf("mkdir cacheDir: %v", err)
 	}
-	cacheMeta := SessionMeta{SessionID: "cache-session", InputTokens: 9999}
+	cacheMeta := SessionMeta{SessionID: "cache-session", InputTokens: 9999, ToolCounts: map[string]int{"Agent": 1}}
 	cacheData, _ := json.MarshalIndent(cacheMeta, "", "  ")
 	cachePath := filepath.Join(cacheDir, "sess1.json")
 	if err := os.WriteFile(cachePath, cacheData, 0644); err != nil {
@@ -181,6 +181,9 @@ func TestParseAllSessionMeta_CacheHit(t *testing.T) {
 	// Should have loaded from cache (cache-session, not jsonl-session).
 	if metas[0].SessionID != "cache-session" {
 		t.Errorf("SessionID = %q, want %q (cache hit expected)", metas[0].SessionID, "cache-session")
+	}
+	if !metas[0].UsesTaskAgent {
+		t.Error("expected cached Agent count to set UsesTaskAgent")
 	}
 	if metas[0].InputTokens != 9999 {
 		t.Errorf("InputTokens = %d, want 9999 (cache hit expected)", metas[0].InputTokens)
@@ -333,6 +336,19 @@ func TestParseJSONLToSessionMeta_ToolCounts(t *testing.T) {
 	}
 	if !meta.UsesMCP {
 		t.Error("expected UsesMCP = true")
+	}
+}
+
+func TestParseJSONLToSessionMeta_AgentTool(t *testing.T) {
+	path := createTestJSONL(t, t.TempDir(), "hash1", "s1", []string{
+		`{"type":"assistant","message":{"content":[{"type":"tool_use","id":"t1","name":"Agent","input":{"subagent_type":"Explore"}}]}}`,
+	})
+	meta, err := ParseJSONLToSessionMeta(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !meta.UsesTaskAgent || meta.ToolCounts["Agent"] != 1 || meta.ToolCounts["Task"] != 0 {
+		t.Errorf("UsesTaskAgent = %v, ToolCounts = %v, want a single Agent call", meta.UsesTaskAgent, meta.ToolCounts)
 	}
 }
 
