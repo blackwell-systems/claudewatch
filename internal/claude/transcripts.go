@@ -29,7 +29,7 @@ type AgentSpan struct {
 }
 
 // ParseSessionTranscripts scans all JSONL files under claudeDir/projects/
-// and extracts AgentSpan data from Task tool_use / tool_result pairs.
+// and extracts AgentSpan data from Agent or Task tool_use / tool_result pairs.
 func ParseSessionTranscripts(claudeDir string) ([]AgentSpan, error) {
 	projectsDir := filepath.Join(claudeDir, "projects")
 	entries, err := os.ReadDir(projectsDir)
@@ -211,7 +211,7 @@ type ContentBlock struct {
 	Text      string          `json:"text"`
 }
 
-// taskInput represents the input fields of a Task tool_use.
+// taskInput represents the input fields of an Agent or Task tool_use.
 type taskInput struct {
 	SubagentType    string `json:"subagent_type"`
 	Description     string `json:"description"`
@@ -243,8 +243,11 @@ type taskNotification struct {
 	totalTokens int
 }
 
-// processAssistantEntry handles assistant-type entries, extracting Task
-// launches and TaskStop calls.
+func isAgentTool(name string) bool {
+	return name == "Agent" || name == "Task"
+}
+
+// processAssistantEntry extracts agent launches and TaskStop calls.
 func processAssistantEntry(entry *TranscriptEntry, sessionID string, pending map[string]*pendingTask, killedAgentIDs map[string]bool) {
 	if entry.Message == nil {
 		return
@@ -259,7 +262,7 @@ func processAssistantEntry(entry *TranscriptEntry, sessionID string, pending map
 
 	for _, block := range msg.Content {
 		switch {
-		case block.Type == "tool_use" && block.Name == "Task":
+		case block.Type == "tool_use" && isAgentTool(block.Name):
 			var input taskInput
 			if err := json.Unmarshal(block.Input, &input); err != nil {
 				continue

@@ -62,13 +62,8 @@ func loadOrParseSession(jsonlPath, cachePath, cacheDir, sessionID string) (*Sess
 	jsonlInfo, jsonlErr := os.Stat(jsonlPath)
 	cacheInfo, cacheErr := os.Stat(cachePath)
 	if jsonlErr == nil && cacheErr == nil && !jsonlInfo.ModTime().After(cacheInfo.ModTime()) {
-		// Try to load from cache.
-		data, err := os.ReadFile(cachePath)
-		if err == nil {
-			var meta SessionMeta
-			if err := json.Unmarshal(data, &meta); err == nil {
-				return &meta, nil
-			}
+		if meta, err := ParseSessionMeta(cachePath); err == nil {
+			return meta, nil
 		}
 		// Fall through to JSONL parse if cache read/unmarshal fails.
 	}
@@ -185,7 +180,7 @@ func ParseJSONLToSessionMeta(jsonlPath string) (*SessionMeta, error) {
 						}
 						meta.ToolCounts[block.Name]++
 						switch {
-						case block.Name == "Task":
+						case isAgentTool(block.Name):
 							meta.UsesTaskAgent = true
 						case strings.HasPrefix(block.Name, "mcp__"):
 							meta.UsesMCP = true
@@ -307,6 +302,8 @@ func ParseSessionMeta(path string) (*SessionMeta, error) {
 	if err := json.Unmarshal(data, &meta); err != nil {
 		return nil, err
 	}
+	// Older caches counted Agent calls without setting UsesTaskAgent.
+	meta.UsesTaskAgent = meta.UsesTaskAgent || meta.ToolCounts["Agent"] > 0
 	return &meta, nil
 }
 

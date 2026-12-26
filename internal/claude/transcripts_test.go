@@ -160,8 +160,8 @@ func TestParseSingleTranscript_BackgroundAgent(t *testing.T) {
 func TestParseSingleTranscript_MultipleAgents(t *testing.T) {
 	dir := t.TempDir()
 	jsonl := strings.Join([]string{
-		// Launch two agents in one assistant message.
-		`{"type":"assistant","timestamp":"2026-01-15T10:00:00Z","message":{"role":"assistant","content":[{"type":"tool_use","id":"tu_a","name":"Task","input":{"subagent_type":"writer","description":"Task A","prompt":"Do A","run_in_background":false}},{"type":"tool_use","id":"tu_b","name":"Task","input":{"subagent_type":"reviewer","description":"Task B","prompt":"Do B","run_in_background":true}}]}}`,
+		// Mix legacy Task and current Agent launches in one message.
+		`{"type":"assistant","timestamp":"2026-01-15T10:00:00Z","message":{"role":"assistant","content":[{"type":"tool_use","id":"tu_a","name":"Task","input":{"subagent_type":"writer","description":"Task A","prompt":"Do A","run_in_background":false}},{"type":"tool_use","id":"tu_b","name":"Agent","input":{"subagent_type":"reviewer","description":"Task B","prompt":"Do B","run_in_background":true}}]}}`,
 		// Both complete.
 		`{"type":"user","timestamp":"2026-01-15T10:05:00Z","message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"tu_a","content":"Done A","is_error":false},{"type":"tool_result","tool_use_id":"tu_b","content":"Done B","is_error":false}]}}`,
 	}, "\n")
